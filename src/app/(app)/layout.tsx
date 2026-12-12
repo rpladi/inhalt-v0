@@ -1,14 +1,11 @@
-import { Sidebar } from "@/components/sidebar";
+import { AppShell } from "@/components/shell";
 import { StoreProvider } from "@/lib/store";
 
-/** The signed-in app: studio data and the sidebar shell. Route groups do not change URLs. */
+/** The signed-in web app: the studio's record, with the agent on top. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <StoreProvider>
-      <div className="shell">
-        <Sidebar />
-        <main className="content">{children}</main>
-      </div>
+      <AppShell>{children}</AppShell>
     </StoreProvider>
   );
 }

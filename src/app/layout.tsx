@@ -7,8 +7,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
-  title: "Creative Studio OS · FrameWorks Studio",
-  description: "Creative work. Operational clarity. Projects, people, production and profitability for video production studios.",
+  title: "Inhalt · Your studio's record, kept by itself",
+  description: "An agent that keeps a small video studio's record from the messages it already sends: briefs, video stages, expenses and the month-end statement.",
 };
 
 /** Fonts and the page frame only. The app shell lives in (app)/layout.tsx; public pages in (site). */

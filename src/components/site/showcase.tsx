@@ -1,91 +1,116 @@
 "use client";
 
-import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 
 /**
- * Real screenshots of the running prototype with its demo data, captured from a production build.
- * Every caption describes something the screen actually does.
+ * The screens of the running prototype, described rather than screenshotted: the old
+ * FrameWorks captures are out of date, and a mocked-up screenshot would misrepresent
+ * what the build does. Each tab links to the live screen.
  */
 const VIEWS = [
   {
-    id: "overview",
-    label: "Studio Overview",
-    images: [{ src: "/showcase/overview.webp", alt: "Studio Overview: status strip, Needs attention control centre and upcoming deliverables" }],
+    id: "home",
+    label: "Home",
+    href: "/home",
+    lead: "The morning briefing, then the studio.",
     points: [
-      "A status strip for the studio day: shoots, work in production, client approvals, due dates and conflicts.",
-      "Needs attention, grouped into Production, Delivery and Financial, each alert linked to the fix.",
-      "Deliverables due, with countdowns and their production stage.",
+      "The top five things that need you, each with the message it came from.",
+      "What Inhalt recorded while you were away, and what it is waiting on.",
+      "Every number the old studio tracker had is still a scroll away: shoots today, approvals, due dates, clashes.",
     ],
   },
   {
-    id: "workspace",
-    label: "Project Workspace",
-    images: [{ src: "/showcase/workspace.webp", alt: "Project workspace for Urban Plant's Monthly Video Production" }],
+    id: "work",
+    label: "Work",
+    href: "/work",
+    lead: "Every video, by the stage a client would name.",
     points: [
-      "One place per production: client brief, scope, team, shoots, deliverables, expenses and activity.",
-      "A stage rail from planning to delivery, and a timeline of shoot days and due dates.",
-      "Contract value against spend, with current and forecast profit.",
+      "Brief received, script approved, shoot, edit, client review, delivered, live.",
+      "Board or table, filtered by client, stage, owner, approval and due date.",
+      "Move a video yourself, or let Inhalt move it when the client says yes in the group.",
     ],
   },
   {
-    id: "deliverables",
-    label: "Deliverables",
-    images: [{ src: "/showcase/deliverables.webp", alt: "Deliverables board with stages, client approval and revisions" }],
+    id: "money",
+    label: "Money",
+    href: "/money",
+    lead: "The full accounting model, not a summary of it.",
     points: [
-      "Every video across every project, with owner, due date and stage.",
-      "Send for review, approve, or log client changes; revision rounds are counted.",
-      "Filters by project, stage, approval and owner.",
+      "Contracted and recognised revenue, forecast and realised profit, margins and budget use.",
+      "Expenses by category, compared across projects to show what caused an overrun.",
+      "Expenses Inhalt recorded from a voice note or a bill photo, each with its source.",
     ],
   },
   {
-    id: "operations",
-    label: "Schedule & Resources",
-    images: [
-      { src: "/showcase/schedule.webp", alt: "Shoot calendar with bookings, deadlines and conflicts" },
-      { src: "/showcase/resources.webp", alt: "Crew, freelancers and equipment with availability" },
-    ],
+    id: "drafts",
+    label: "Drafts",
+    href: "/drafts",
+    lead: "Messages Inhalt wrote for a client. You send them.",
     points: [
-      "A shoot calendar with crew and kit bookings, deliverable due dates and project deadlines.",
-      "Double bookings flagged when you schedule, and on the calendar.",
-      "Crew, freelancers and equipment, with who is free today and the next 14 days booked.",
+      "An approval request, a status update, a budget warning, a nudge on a silent approval.",
+      "Send, edit or discard. Nothing a client reads leaves without your tap.",
+      "Call times to your own crew are the one thing Inhalt may send on its own, if you allow it.",
     ],
   },
   {
-    id: "financials",
-    label: "Financials",
-    images: [{ src: "/showcase/financials.webp", alt: "Financials: recognized and contracted revenue, expenses and project profitability" }],
+    id: "brain",
+    label: "Studio brain",
+    href: "/brain",
+    lead: "What Inhalt believes, and where it read it.",
     points: [
-      "Contracted against recognized revenue; current against forecast expenses.",
-      "Profitability per project, with budget utilization and overruns flagged.",
-      "An expense breakdown that compares categories to point at the cause of an overrun.",
+      "Clients, people, rates, preferences and promises, each traced to a message.",
+      "Correct or delete any fact; the correction is kept and shown on the record.",
+      "A handover note for anyone picking up a project, written from the same facts.",
+    ],
+  },
+  {
+    id: "mobile",
+    label: "Phone",
+    href: "/m",
+    lead: "Current state and the next action. No forms.",
+    points: [
+      "Needs you, happening, not happening. That is the whole day.",
+      "Tell Inhalt by voice in Hindi or English, and see what it will record before it does.",
+      "Money on the phone shows where things stand, never a forecast or a form.",
     ],
   },
 ] as const;
 
 export function Showcase() {
-  const [active, setActive] = useState<(typeof VIEWS)[number]["id"]>("overview");
+  const [active, setActive] = useState<(typeof VIEWS)[number]["id"]>("home");
   const view = VIEWS.find((v) => v.id === active)!;
+
   return (
-    <div className="showcase">
-      <div className="showcase-tabs" role="tablist" aria-label="Product screens">
+    <div className="flex flex-col gap-4">
+      <div role="tablist" aria-label="Product screens" className="tabs tabs-box w-fit">
         {VIEWS.map((v) => (
-          <button key={v.id} type="button" role="tab" aria-selected={v.id === active} onClick={() => setActive(v.id)}>
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            aria-selected={v.id === active}
+            className={`tab ${v.id === active ? "tab-active" : ""}`}
+            onClick={() => setActive(v.id)}
+          >
             {v.label}
           </button>
         ))}
       </div>
-      <div className="showcase-body" role="tabpanel" aria-label={view.label}>
-        <div className={`showcase-frame ${view.images.length > 1 ? "two" : ""}`}>
-          {view.images.map((img) => (
-            <Image key={img.src} src={img.src} alt={img.alt} width={1440} height={900} sizes="(max-width: 900px) 100vw, 900px" />
-          ))}
+      <div role="tabpanel" aria-label={view.label} className="card card-border bg-base-100">
+        <div className="card-body gap-3">
+          <h3 className="text-xl font-semibold">{view.lead}</h3>
+          <ul className="flex flex-col gap-2">
+            {view.points.map((p) => (
+              <li key={p} className="text-sm text-base-content/70 pl-4 border-l-2 border-primary/40">
+                {p}
+              </li>
+            ))}
+          </ul>
+          <Link href={view.href} className="btn btn-sm btn-primary w-fit mt-1">
+            Open the {view.label.toLowerCase()} screen
+          </Link>
         </div>
-        <ul className="showcase-points">
-          {view.points.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
       </div>
     </div>
   );

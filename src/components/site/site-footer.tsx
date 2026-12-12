@@ -1,29 +1,44 @@
 import Link from "next/link";
-import { BrandMark } from "@/components/brand";
+import { Mascot } from "@/components/mascot";
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer">
-      <div className="site-footer-brand">
-        <BrandMark size={28} />
-        <div>
-          <div className="site-brand-name">FrameWorks Studio</div>
-          <div className="muted small">Creative Studio OS · Creative work. Operational clarity.</div>
+    <footer className="footer sm:footer-horizontal bg-base-200 text-base-content p-8 lg:px-12 border-t border-base-300">
+      <aside className="max-w-sm">
+        <div className="flex items-center gap-2">
+          <Mascot size={28} />
+          <span className="font-semibold">Inhalt</span>
         </div>
-      </div>
-      <nav aria-label="Footer" className="site-footer-links">
-        <Link href="/#product">Product</Link>
-        <Link href="/#features">Features</Link>
-        <Link href="/#pricing">Pricing</Link>
-        <Link href="/contact">Contact</Link>
-        <Link href="/privacy">Privacy</Link>
-        <Link href="/terms">Terms</Link>
+        <p className="text-sm text-base-content/60">
+          The studio agent that keeps the record from the messages you already send.
+        </p>
+        <p className="text-xs text-base-content/50">
+          A prototype. Every message, bill and bank line in it is simulated. Hero photo by{" "}
+          <a className="link" href="https://unsplash.com/@jakobowens1" target="_blank" rel="noreferrer">
+            Jakob Owens
+          </a>{" "}
+          on Unsplash.
+        </p>
+      </aside>
+      <nav>
+        <h6 className="footer-title">Product</h6>
+        <Link href="/#how" className="link link-hover">How it works</Link>
+        <Link href="/#does" className="link link-hover">What it does</Link>
+        <Link href="/#screens" className="link link-hover">Screens</Link>
+        <Link href="/#pricing" className="link link-hover">Pricing</Link>
       </nav>
-      <p className="muted small site-credit">
-        Prototype. Hero photo by{" "}
-        <a href="https://unsplash.com/@jakobowens1" target="_blank" rel="noreferrer">Jakob Owens</a> on{" "}
-        <a href="https://unsplash.com/photos/a-group-of-people-standing-around-a-camera-set-up-xKfS7Hll0Ck" target="_blank" rel="noreferrer">Unsplash</a>.
-      </p>
+      <nav>
+        <h6 className="footer-title">Try it</h6>
+        <Link href="/signin?start=1" className="link link-hover">Demo studio</Link>
+        <Link href="/home" className="link link-hover">Web app</Link>
+        <Link href="/m" className="link link-hover">Phone view</Link>
+      </nav>
+      <nav>
+        <h6 className="footer-title">More</h6>
+        <Link href="/contact" className="link link-hover">Contact</Link>
+        <Link href="/privacy" className="link link-hover">Privacy</Link>
+        <Link href="/terms" className="link link-hover">Terms</Link>
+      </nav>
     </footer>
   );
 }

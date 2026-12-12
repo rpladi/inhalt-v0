@@ -1,26 +1,26 @@
 import Link from "next/link";
-import { BrandMark } from "@/components/brand";
+import { Mascot } from "@/components/mascot";
 
-/** Public navigation. Product, Features and Pricing are sections of the landing page. */
+/** Public navigation. How it works, What it does and Pricing are sections of the landing page. */
 export function SiteNav() {
   return (
-    <header className="site-nav">
-      <Link href="/" className="site-brand" aria-label="FrameWorks Studio home">
-        <BrandMark size={32} />
-        <span>
-          <span className="site-brand-name">FrameWorks Studio</span>
-          <span className="site-brand-product">Creative Studio OS</span>
-        </span>
-      </Link>
-      <nav aria-label="Site" className="site-links">
-        <Link href="/#product">Product</Link>
-        <Link href="/#features">Features</Link>
-        <Link href="/#pricing">Pricing</Link>
-      </nav>
-      <div className="site-actions">
-        <Link href="/signin" className="site-signin">Sign in</Link>
-        <Link href="/signin?start=1" className="button primary">Get started</Link>
+    <div className="navbar bg-base-100 border-b border-base-300 px-4 lg:px-8">
+      <div className="flex-1">
+        <Link href="/" className="flex items-center gap-2" aria-label="Inhalt home">
+          <Mascot size={30} />
+          <span className="font-semibold text-lg tracking-tight">Inhalt</span>
+        </Link>
       </div>
-    </header>
+      <nav aria-label="Site" className="hidden md:flex items-center gap-1 mr-2">
+        <Link href="/#how" className="btn btn-ghost btn-sm">How it works</Link>
+        <Link href="/#does" className="btn btn-ghost btn-sm">What it does</Link>
+        <Link href="/#screens" className="btn btn-ghost btn-sm">Screens</Link>
+        <Link href="/#pricing" className="btn btn-ghost btn-sm">Pricing</Link>
+      </nav>
+      <div className="flex items-center gap-2">
+        <Link href="/signin" className="btn btn-ghost btn-sm">Sign in</Link>
+        <Link href="/signin?start=1" className="btn btn-primary btn-sm">Open the demo studio</Link>
+      </div>
+    </div>
   );
 }

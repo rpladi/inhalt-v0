@@ -1,151 +1,144 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { deliverableCounts, isOverdue, projectFinancials, projectProgress } from "@/lib/calc";
-import { addDays, formatMoney, formatPercent, TODAY } from "@/lib/format";
+import { PageHead } from "@/components/ui";
+import { StageBadge } from "@/components/agent-ui";
+import { attentionFor, projectFinancials, projectProgress } from "@/lib/calc";
+import { formatDate, formatMoney, formatPercent, relativeDue } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { PROJECT_STATUSES, type ProjectStatus } from "@/lib/types";
-import { DueDate, Icon, PageHeader, Pill, ProgressBar, ProjectStatusPill } from "@/components/ui";
-import { Countdown, DeliverableSummary, ProjectThumb } from "@/components/production";
 
-type DeadlineFilter = "all" | "30" | "overdue";
+type Deadline = "all" | "overdue" | "30";
 
 export default function ProjectsPage() {
   const { db } = useStore();
-  const router = useRouter();
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<ProjectStatus | "all" | "active">("all");
-  const [deadline, setDeadline] = useState<DeadlineFilter>("all");
+  const [status, setStatus] = useState<ProjectStatus | "all">("all");
+  const [deadline, setDeadline] = useState<Deadline>("all");
+  const [needsYou, setNeedsYou] = useState(false);
 
-  const q = query.trim().toLowerCase();
   const rows = db.projects
-    .filter((p) => !q || [p.name, p.code, p.client.name, p.type].some((s) => s.toLowerCase().includes(q)))
-    .filter((p) => {
-      if (status === "all") return true;
-      if (status === "active") return p.status !== "Delivered" && p.status !== "On hold";
-      return p.status === status;
+    .map((project) => ({
+      project,
+      money: projectFinancials(project, db.expenses),
+      progress: projectProgress(project.id, db.deliverables),
+      reasons: attentionFor(project, db),
+    }))
+    .filter(({ project }) => {
+      const haystack = `${project.name} ${project.client.name} ${project.code}`.toLowerCase();
+      return haystack.includes(query.toLowerCase());
     })
-    .filter((p) => {
-      if (deadline === "overdue") return isOverdue(p);
-      if (deadline === "30") return p.status !== "Delivered" && p.deadline >= TODAY && p.deadline <= addDays(TODAY, 30);
-      return true;
-    });
-
-  const filtered = q !== "" || status !== "all" || deadline !== "all";
+    .filter(({ project }) => status === "all" || project.status === status)
+    .filter(({ project }) => {
+      if (deadline === "all") return true;
+      if (deadline === "overdue") return project.deadline < "2026-12-11" && project.status !== "Delivered";
+      return project.deadline <= "2027-01-10";
+    })
+    .filter((row) => !needsYou || row.reasons.length > 0 || db.agent.decisions.some((d) => d.state === "open" && d.projectId === row.project.id));
 
   return (
-    <div className="page">
-      <PageHeader
-        eyebrow={<>Productions · {db.projects.filter((p) => p.status !== "Delivered" && p.status !== "On hold").length} active · {db.projects.filter((p) => p.status === "Delivered").length} delivered · {db.projects.filter((p) => isOverdue(p)).length} overdue</>}
+    <>
+      <PageHead
         title="Projects"
-        subtitle={`${db.projects.length} client productions, from brief to delivery.`}
-        actions={
-          <Link href="/projects/new" className="button primary">
-            <Icon name="plus" size={16} /> New project
-          </Link>
-        }
-      />
+        lead="The full project list. Inhalt creates these from briefs, and you can still make one by hand."
+      >
+        <Link href="/projects/new" className="btn btn-sm btn-primary">
+          New project
+        </Link>
+      </PageHead>
 
-      <div className="toolbar">
+      <div className="flex flex-wrap gap-2 mb-4">
         <input
           type="search"
+          className="input input-sm w-64"
           placeholder="Search project, client or code"
-          aria-label="Search projects"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search projects"
         />
-        <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-          <option value="all">All statuses</option>
-          <option value="active">Active only</option>
+        <select
+          className="select select-sm w-44"
+          value={status}
+          onChange={(e) => setStatus(e.target.value as ProjectStatus | "all")}
+          aria-label="Filter by status"
+        >
+          <option value="all">Any status</option>
           {PROJECT_STATUSES.map((s) => (
-            <option key={s} value={s}>{s}</option>
+            <option key={s} value={s}>
+              {s}
+            </option>
           ))}
         </select>
-        <select aria-label="Filter by deadline" value={deadline} onChange={(e) => setDeadline(e.target.value as DeadlineFilter)}>
+        <select
+          className="select select-sm w-44"
+          value={deadline}
+          onChange={(e) => setDeadline(e.target.value as Deadline)}
+          aria-label="Filter by deadline"
+        >
           <option value="all">Any deadline</option>
-          <option value="30">Due in next 30 days</option>
-          <option value="overdue">Overdue</option>
+          <option value="overdue">Past deadline</option>
+          <option value="30">Next 30 days</option>
         </select>
-        {filtered && (
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => {
-              setQuery("");
-              setStatus("all");
-              setDeadline("all");
-            }}
-          >
-            Clear filters
-          </button>
-        )}
-        <span className="spacer" />
-        <span className="muted small">{rows.length} shown</span>
+        <label className="label text-sm">
+          <input type="checkbox" className="checkbox checkbox-sm" checked={needsYou} onChange={(e) => setNeedsYou(e.target.checked)} />
+          Needs you
+        </label>
       </div>
 
-      <section className="card">
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Project</th>
-                <th>Stage</th>
-                <th>Deadline</th>
-                <th>Deliverables</th>
-                <th className="right">Contract value</th>
-                <th>Budget utilization</th>
-                <th className="right" title="Current profit before overheads ÷ contract value">Project margin</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((p) => {
-                const prog = projectProgress(p.id, db.deliverables);
-                const f = projectFinancials(p, db.expenses);
-                return (
-                  <tr key={p.id} className="clickable" onClick={() => router.push(`/projects/${p.id}`)}>
-                    <td>
-                      <div className="project-cell">
-                        <ProjectThumb project={p} />
-                        <div style={{ minWidth: 0 }}>
-                          <Link href={`/projects/${p.id}`} className="cell-title" onClick={(e) => e.stopPropagation()}>
-                            {p.name}
-                          </Link>
-                          <div className="cell-sub"><span className="code">{p.code}</span> · {p.client.name} · {p.type}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td><ProjectStatusPill status={p.status} /></td>
-                    <td>
-                      <div className="due-inline">
-                        <DueDate day={p.deadline} done={p.status === "Delivered"} relative={false} />
-                        <Countdown day={p.deadline} done={p.status === "Delivered"} />
-                      </div>
-                    </td>
-                    <td><DeliverableSummary ratio={prog.ratio} counts={deliverableCounts(db.deliverables.filter((d) => d.projectId === p.id))} compact /></td>
-                    <td className="right num">{formatMoney(p.contractValue)}</td>
-                    <td>
-                      <ProgressBar ratio={f.budgetUsed} tone={f.overrun > 0 ? "over" : undefined} />
-                      {f.overrun > 0 && <Pill tone="red">Over budget by {formatMoney(f.overrun)}</Pill>}
-                    </td>
-                    <td className={`right num ${f.profit < 0 ? "negative" : ""}`}>{formatPercent(f.margin)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {rows.length === 0 && (
-            <p className="empty">
-              {filtered ? "No projects match these filters. Clear the filters to see all projects." : "No projects yet. Select New project to add the first one."}
-            </p>
-          )}
-        </div>
-      </section>
-      <p className="muted small">
-        Project margin = (contract value − current expenses) ÷ contract value, before overheads. Open projects will spend more, so see{" "}
-        <Link href="/financials">Financials</Link> for the forecast.
-      </p>
-    </div>
+      <div className="overflow-x-auto card card-border bg-base-100">
+        <table className="table table-sm table-zebra">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Project</th>
+              <th>Client</th>
+              <th>Status</th>
+              <th>Stage of the next video</th>
+              <th>Deadline</th>
+              <th>Progress</th>
+              <th>Fee</th>
+              <th>Budget used</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ project, money, progress, reasons }) => {
+              const next = db.deliverables.find((d) => d.projectId === project.id && d.status !== "Delivered");
+              return (
+                <tr key={project.id}>
+                  <td className="font-mono text-xs">{project.code}</td>
+                  <td className="font-medium">
+                    {reasons.length > 0 && <span className="status status-warning mr-2" aria-label="Needs attention" />}
+                    {project.name}
+                  </td>
+                  <td>{project.client.name}</td>
+                  <td>
+                    <span className="badge badge-sm badge-ghost">{project.status}</span>
+                  </td>
+                  <td>
+                    <StageBadge stage={next ? db.agent.stages[next.id] : undefined} />
+                  </td>
+                  <td className={project.deadline < "2026-12-11" && project.status !== "Delivered" ? "text-error" : ""}>
+                    {formatDate(project.deadline)}
+                    <span className="block text-xs text-base-content/50">{relativeDue(project.deadline)}</span>
+                  </td>
+                  <td>
+                    <progress className="progress progress-primary w-20" value={progress.ratio} max={1} />
+                  </td>
+                  <td>{formatMoney(money.contract)}</td>
+                  <td className={money.budgetUsed >= 0.9 ? "text-warning font-medium" : ""}>{formatPercent(money.budgetUsed)}</td>
+                  <td>
+                    <Link href={`/projects/${project.id}`} className="btn btn-xs">
+                      Open
+                    </Link>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
