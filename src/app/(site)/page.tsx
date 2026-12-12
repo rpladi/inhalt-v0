@@ -1,245 +1,115 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import {
-  Building2,
-  CalendarRange,
-  Clapperboard,
-  Film,
-  FolderKanban,
-  ListChecks,
-  MessagesSquare,
-  Receipt,
-  Users,
-  Video,
-  Wallet,
-  Check,
-} from "lucide-react";
-import { SlateStripe } from "@/components/brand";
-import { Showcase } from "@/components/site/showcase";
+import { Check, Lock, Mail, MessageCircle, Mic } from "lucide-react";
+import { Mascot } from "@/components/mascot";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteNav } from "@/components/site/site-nav";
 
-export const metadata: Metadata = {
-  title: "Creative Studio OS · Run your studio, not the chaos behind it",
-  description: "Manage projects, people, production schedules and profitability, all from one workspace. Built for video production studios.",
-};
-
-const PROBLEMS = [
-  { icon: MessagesSquare, title: "Projects scattered across tools", text: "Briefs in email, updates in WhatsApp, plans in a diary. Nobody sees the whole production." },
-  { icon: ListChecks, title: "Deliverables slip through", text: "Which cut went to the client? What did they change? Commitments are hard to track." },
-  { icon: CalendarRange, title: "Crew and kit double-booked", text: "The same camera operator or camera kit promised to two shoots on the same day." },
-  { icon: Receipt, title: "Profit worked out by hand", text: "Expenses on paper and in spreadsheets, so a project's real margin shows up too late." },
-];
-
-const CAPABILITIES = [
-  { icon: FolderKanban, title: "Project management", text: "Manage client projects, scope, timelines and commitments." },
-  { icon: Film, title: "Deliverable tracking", text: "Track every video from production to client approval and final delivery." },
-  { icon: Users, title: "Studio operations", text: "Coordinate crew, freelancers, equipment and shoot schedules." },
-  { icon: Wallet, title: "Financial visibility", text: "Track production expenses, budgets and project profitability." },
-];
+export const metadata: Metadata = { title: "Inhalt: your studio's record, kept from your messages" };
 
 const STEPS = [
-  { title: "Client commitment", text: "Contract value, scope and deadline, captured once." },
-  { title: "Project setup", text: "Deliverables, owners and due dates." },
-  { title: "Resource allocation", text: "Crew, freelancers and kit, with double-booking warnings." },
-  { title: "Production", text: "Shoot days on the calendar; work moves through its stages." },
-  { title: "Deliverables", text: "Client review, revision rounds and sign-off." },
-  { title: "Financial reconciliation", text: "Spend against budget; forecast and realized profit." },
-];
-
-const AUDIENCES = [
-  { icon: Video, title: "Video production houses", text: "Brand films, product videos and social content for clients." },
-  { icon: Clapperboard, title: "Creative production studios", text: "Teams that shoot, edit and deliver under one roof." },
-  { icon: Film, title: "Commercial video teams", text: "Campaign shoots with fixed deadlines and client approvals." },
-  { icon: Building2, title: "Small-to-mid-sized businesses", text: "Studios that have outgrown chat groups and spreadsheets." },
-];
-
-/** Indicative prototype pricing. Plan limits are proposals; nothing here is billed. */
-const PLANS = [
   {
-    name: "Solo Studio",
-    price: "₹999",
-    for: "For an owner-operator running a few productions.",
-    features: [
-      "Up to 3 active projects",
-      "Up to 10 crew, freelancers and kit items",
-      "Projects, deliverables and shoot schedule",
-      "Double-booking warnings",
-      "Expense tracking and project profit",
-    ],
+    title: "It reads what already comes in",
+    text: "Client briefs by email, approvals in the client's WhatsApp group, a voice note about a payment, a photo of a bill.",
   },
   {
-    name: "Studio Pro",
-    price: "₹2,999",
-    for: "For a studio with a regular crew and steady client work.",
-    recommended: true,
-    features: [
-      "Up to 15 active projects",
-      "Up to 50 crew, freelancers and kit items",
-      "Everything in Solo Studio",
-      "Studio Overview control centre",
-      "Forecast and realized financials",
-      "Overrun breakdown by expense category",
-    ],
+    title: "It keeps the record",
+    text: "Each video moves from brief to live. Each expense lands on the right client. Every entry shows the message it came from.",
   },
   {
-    name: "Studio Growth",
-    price: "₹6,999",
-    for: "For production houses running many productions at once.",
-    features: ["Unlimited active projects", "Unlimited crew, freelancers and kit items", "Everything in Studio Pro"],
+    title: "It asks when it isn't sure",
+    text: "One question, a recommended answer, one tap. Inhalt remembers your answer next time.",
   },
 ];
 
 export default function LandingPage() {
   return (
     <div className="site">
-      <SlateStripe />
       <SiteNav />
-
-      {/* A. Hero */}
-      <section className="site-hero">
-        <Image
-          src="/hero.jpg"
-          alt="A crew filming a commercial interview on a warehouse set"
-          fill
-          priority
-          sizes="100vw"
-          className="site-hero-photo"
-        />
-        <div className="site-hero-shade" aria-hidden="true" />
-        <span className="viewfinder tl" aria-hidden="true" />
-        <span className="viewfinder tr" aria-hidden="true" />
-        <span className="viewfinder bl" aria-hidden="true" />
-        <span className="viewfinder br" aria-hidden="true" />
-        <div className="site-hero-content">
-          <div className="eyebrow">Creative work. Operational clarity.</div>
-          <h1>Run your studio. Not the chaos behind it.</h1>
-          <p>Manage projects, people, production schedules and profitability — all from one workspace.</p>
-          <div className="toolbar">
-            <Link href="/signin?start=1" className="button primary large">Get started</Link>
-            <Link href="/#product" className="button large">Explore platform</Link>
+      <main>
+        <section className="hero">
+          <div className="hero-text">
+            <h1>Your studio&apos;s record, kept from the messages you already send.</h1>
+            <p className="hero-sub">
+              Inhalt is a studio agent for small video production houses. It follows your client briefs, approvals and expenses, keeps every
+              job up to date, and asks you only when it matters.
+            </p>
+            <div className="row">
+              <Link href="/signin" className="btn btn-primary btn-lg">
+                Open the demo studio
+              </Link>
+              <span className="muted small">No sign-up. Runs in your browser.</span>
+            </div>
           </div>
-        </div>
-      </section>
+          <div className="hero-scene" aria-label="Example: a WhatsApp approval becomes a record">
+            <div className="scene-msg">
+              <span className="scene-from">
+                <MessageCircle size={13} aria-hidden="true" /> Ananya, Urban Plant group
+              </span>
+              Video 2 approved ✅ Please post it on Sunday.
+            </div>
+            <Mascot state="success" size="xl" label="Inhalt, the studio agent" />
+            <div className="scene-record">
+              <Check size={15} aria-hidden="true" />
+              <span>
+                <strong>Urban Plant video 2 moved to Delivered</strong>
+                <span className="muted small">Ananya approves Urban Plant&apos;s videos. Goes live Sunday.</span>
+              </span>
+            </div>
+          </div>
+        </section>
 
-      {/* C. Problem */}
-      <section className="site-section">
-        <div className="site-section-head">
-          <span className="section-num">01</span>
-          <h2>Great production needs more than great creativity.</h2>
-        </div>
-        <div className="site-grid four">
-          {PROBLEMS.map(({ icon: Glyph, title, text }) => (
-            <article key={title} className="site-card">
-              <Glyph size={20} strokeWidth={1.75} className="tone-amber" aria-hidden="true" />
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* D. Solution */}
-      <section className="site-section" id="features">
-        <div className="site-section-head">
-          <span className="section-num">02</span>
-          <h2>Everything happening behind the scenes. In one place.</h2>
-        </div>
-        <div className="site-grid four">
-          {CAPABILITIES.map(({ icon: Glyph, title, text }) => (
-            <article key={title} className="site-card feature">
-              <span className="site-icon" aria-hidden="true"><Glyph size={20} strokeWidth={1.75} /></span>
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* E. How it works */}
-      <section className="site-section">
-        <div className="site-section-head">
-          <span className="section-num">03</span>
+        <section id="how" className="site-section">
           <h2>How it works</h2>
-          <span className="muted">One connected flow, from the client&apos;s yes to the final margin.</span>
-        </div>
-        <ol className="flow">
-          {STEPS.map((s, i) => (
-            <li key={s.title}>
-              <span className="flow-num">{String(i + 1).padStart(2, "0")}</span>
-              <h3>{s.title}</h3>
-              <p>{s.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+          <ol className="steps">
+            {STEPS.map((s) => (
+              <li key={s.title} className="card pad">
+                <h3>{s.title}</h3>
+                <p className="muted">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="channels">
+            <span>
+              <Mail size={16} aria-hidden="true" /> Email
+            </span>
+            <span>
+              <MessageCircle size={16} aria-hidden="true" /> WhatsApp groups
+            </span>
+            <span>
+              <Mic size={16} aria-hidden="true" /> Voice notes and bill photos
+            </span>
+          </div>
+        </section>
 
-      {/* F. Product showcase */}
-      <section className="site-section" id="product">
-        <div className="site-section-head">
-          <span className="section-num">04</span>
-          <h2>The working product</h2>
-          <span className="muted">Real screens from the prototype, with its demo studio data.</span>
-        </div>
-        <Showcase />
-      </section>
+        <section id="trust" className="site-section trust">
+          <div>
+            <h2>What it never does alone</h2>
+            <p className="muted">You set how much Inhalt handles. Some things always wait for your tap.</p>
+          </div>
+          <ul className="locked card pad">
+            {["Message a client", "Change a date you promised", "Share a statement", "Put money on a job when it isn't sure"].map((t) => (
+              <li key={t}>
+                <Lock size={15} aria-hidden="true" /> {t}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      {/* G. Who it's for */}
-      <section className="site-section">
-        <div className="site-section-head">
-          <span className="section-num">05</span>
-          <h2>Built for the people who make the work</h2>
-        </div>
-        <div className="site-grid four">
-          {AUDIENCES.map(({ icon: Glyph, title, text }) => (
-            <article key={title} className="site-card">
-              <Glyph size={20} strokeWidth={1.75} className="tone-green" aria-hidden="true" />
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* H. Pricing */}
-      <section className="site-section" id="pricing">
-        <div className="site-section-head">
-          <span className="section-num">06</span>
-          <h2>Pricing</h2>
-          <span className="pill amber">Indicative prototype pricing · no billing</span>
-        </div>
-        <div className="site-grid three">
-          {PLANS.map((plan) => (
-            <article key={plan.name} className={`plan ${plan.recommended ? "recommended" : ""}`}>
-              {plan.recommended && <span className="plan-badge">Recommended</span>}
-              <h3>{plan.name}</h3>
-              <p className="muted">{plan.for}</p>
-              <div className="plan-price">
-                <strong>{plan.price}</strong>
-                <span className="muted">/month</span>
-              </div>
-              <ul>
-                {plan.features.map((f) => (
-                  <li key={f}><Check size={15} strokeWidth={2.25} aria-hidden="true" /> {f}</li>
-                ))}
-              </ul>
-              <Link href="/signin?start=1" className={`button ${plan.recommended ? "primary" : ""}`}>Get started</Link>
-            </article>
-          ))}
-        </div>
-        <p className="muted small">
-          Prices and plan limits are proposals for this prototype. There is no payment or subscription; Get started opens the demo studio.
-        </p>
-      </section>
-
-      {/* I. Final CTA */}
-      <section className="site-cta">
-        <h2>Make creativity run smoothly.</h2>
-        <p>Bring your projects, people and production operations together.</p>
-        <Link href="/signin?start=1" className="button primary large">Get started</Link>
-      </section>
-
+        <section className="site-section cta card">
+          <Mascot state="idle" size="lg" decorative />
+          <div>
+            <h2>Watch one month at FrameWorks Studio</h2>
+            <p className="muted">
+              The demo follows Urban Plant, a plant brand with five videos due this month and a January brief on the way. Send each message and see
+              what Inhalt does. The messages are scripted; nothing connects to WhatsApp or email.
+            </p>
+            <Link href="/signin" className="btn btn-primary">
+              Open the demo studio
+            </Link>
+          </div>
+        </section>
+      </main>
       <SiteFooter />
     </div>
   );

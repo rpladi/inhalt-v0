@@ -1,212 +1,221 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarRange, Clapperboard, Film, Gauge, Plus, Users, Wallet, type LucideIcon } from "lucide-react";
-import { daysBetween, formatDate, formatPercent, relativeDue, TODAY } from "@/lib/format";
-import type { Approval, DeliverableStatus, IsoDate, ProjectStatus } from "@/lib/types";
+import { Camera, Check, ChevronDown, IndianRupee, Mail, MessageCircle, Mic, User, type LucideIcon } from "lucide-react";
+import { formatDateTime } from "@/lib/format";
+import { useLookups, useStore } from "@/lib/store";
+import type { AgentActivity, Channel, Decision, InboxItem } from "@/lib/types";
+import { Mascot, type MascotState } from "./mascot";
 
-type Tone = "grey" | "blue" | "amber" | "green" | "red" | "violet";
+export type Tone = "grey" | "orange" | "indigo" | "green" | "red" | "amber";
 
-const PROJECT_TONE: Record<ProjectStatus, Tone> = {
-  Planning: "grey",
-  "Pre-production": "violet",
-  Production: "blue",
-  "Post-production": "amber",
-  Delivered: "green",
-  "On hold": "red",
-};
-
-const DELIVERABLE_TONE: Record<DeliverableStatus, Tone> = {
-  "Not started": "grey",
-  "In progress": "blue",
-  "Client review": "amber",
-  Delivered: "green",
-};
-
-const APPROVAL_TONE: Record<Approval, Tone> = {
-  "Not sent": "grey",
-  Pending: "amber",
-  "Changes requested": "red",
-  Approved: "green",
-};
-
-export function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+export function Pill({ tone = "grey", children }: { tone?: Tone; children: React.ReactNode }) {
   return <span className={`pill ${tone}`}>{children}</span>;
 }
 
-export function ProjectStatusPill({ status }: { status: ProjectStatus }) {
-  return <Pill tone={PROJECT_TONE[status]}>{status}</Pill>;
-}
-
-export function DeliverableStatusPill({ status }: { status: DeliverableStatus }) {
-  return <Pill tone={DELIVERABLE_TONE[status]}>{status}</Pill>;
-}
-
-export function ApprovalPill({ approval }: { approval: Approval }) {
-  return <Pill tone={APPROVAL_TONE[approval]}>{approval}</Pill>;
-}
-
-export function ProgressBar({ ratio, label, tone }: { ratio: number; label?: string; tone?: "done" | "over" | "risk" }) {
-  const clamped = Math.max(0, Math.min(1, ratio));
-  const fill = tone ?? (ratio >= 1 ? "done" : undefined);
-  return (
-    <div className="progress">
-      <div className="progress-track" role="progressbar" aria-valuenow={Math.round(ratio * 100)} aria-valuemin={0} aria-valuemax={100}>
-        <div className={`progress-fill ${fill ?? ""}`} style={{ width: `${clamped * 100}%` }} />
-      </div>
-      <span className="progress-label">{label ?? formatPercent(ratio)}</span>
-    </div>
-  );
-}
-
-/** A date with a plain-language hint. Red when overdue, amber inside a week. */
-/** `relative={false}` drops the "In 9 days" line where a countdown chip already shows it. */
-export function DueDate({ day, done = false, relative = true }: { day: IsoDate; done?: boolean; relative?: boolean }) {
-  const diff = daysBetween(TODAY, day);
-  const tone = done ? "" : diff < 0 ? "overdue" : diff <= 7 ? "soon" : "";
-  return (
-    <div>
-      <div className="num nowrap">{formatDate(day)}</div>
-      {!done && relative && <div className={`cell-sub due nowrap ${tone}`}>{relativeDue(day)}</div>}
-    </div>
-  );
-}
-
-export function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: React.ReactNode; tone?: "positive" | "negative" }) {
-  return (
-    <div className="card kpi">
-      <div className="kpi-label">{label}</div>
-      <div className={`kpi-value ${tone ?? ""}`}>{value}</div>
-      {sub && <div className="kpi-sub">{sub}</div>}
-    </div>
-  );
-}
-
-/** Every screen's header: a slate-style dateline, a confident title, and the screen's actions. */
-export function PageHeader({
-  title,
-  subtitle,
-  breadcrumb,
-  eyebrow,
-  actions,
-}: {
-  title: React.ReactNode;
-  subtitle?: React.ReactNode;
-  breadcrumb?: React.ReactNode;
-  /** A short monospaced dateline above the title, e.g. "FW-106 · Social content". */
-  eyebrow?: React.ReactNode;
-  actions?: React.ReactNode;
-}) {
+export function PageHeader({ title, sub, actions }: { title: string; sub?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <header className="page-header">
       <div>
-        {breadcrumb && <div className="breadcrumb">{breadcrumb}</div>}
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h1 className="page-title">{title}</h1>
-        {subtitle && <p className="muted">{subtitle}</p>}
+        <h1>{title}</h1>
+        {sub && <p className="page-sub">{sub}</p>}
       </div>
-      {actions && <div className="toolbar">{actions}</div>}
+      {actions && <div className="page-actions">{actions}</div>}
     </header>
-  );
-}
-
-export interface StatusCell {
-  label: string;
-  value: React.ReactNode;
-  sub?: React.ReactNode;
-  tone?: "lime" | "amber" | "red" | "green";
-  href?: string;
-}
-
-/** The control-room counter row. Each cell can jump to the part of the screen it counts. */
-export function StatusStrip({ cells, label }: { cells: StatusCell[]; label: string }) {
-  return (
-    <section className="status-strip" aria-label={label} style={{ "--cells": cells.length } as React.CSSProperties}>
-      {cells.map((c) => {
-        const body = (
-          <>
-            <span className="eyebrow">{c.label}</span>
-            <strong className={c.tone ? `tone-${c.tone}` : undefined}>{c.value}</strong>
-            {c.sub && <span className="muted small">{c.sub}</span>}
-          </>
-        );
-        return c.href ? (
-          <a key={c.label} href={c.href} className="status-cell">{body}</a>
-        ) : (
-          <div key={c.label} className="status-cell">{body}</div>
-        );
-      })}
-    </section>
-  );
-}
-
-/** A numbered section head, like a reel or scene number on a slate. */
-export function SectionHead({ id, num, title, sub }: { id: string; num: string; title: string; sub?: React.ReactNode }) {
-  return (
-    <div className="section-head">
-      <span className="section-num" aria-hidden="true">{num}</span>
-      <h2 id={id}>{title}</h2>
-      {sub && <span className="muted small">{sub}</span>}
-      <span className="section-rule" aria-hidden="true" />
-    </div>
   );
 }
 
 export function Tabs<T extends string>({
   tabs,
-  active,
+  value,
   onChange,
+  label,
 }: {
-  tabs: { id: T; label: React.ReactNode; count?: number }[];
-  active: T;
+  tabs: { id: T; label: string; count?: number }[];
+  value: T;
   onChange: (id: T) => void;
+  label: string;
 }) {
   return (
-    <div className="tabs" role="tablist">
+    <div className="tabs" role="tablist" aria-label={label}>
       {tabs.map((t) => (
-        <button key={t.id} type="button" role="tab" aria-selected={t.id === active} onClick={() => onChange(t.id)}>
+        <button key={t.id} type="button" role="tab" aria-selected={value === t.id} className="tab" onClick={() => onChange(t.id)}>
           {t.label}
-          {t.count !== undefined && <span className="tab-count">{t.count}</span>}
+          {t.count !== undefined && t.count > 0 && <span className="tab-count">{t.count}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-const ICONS = {
-  overview: Gauge,
-  projects: Clapperboard,
-  deliverables: Film,
-  schedule: CalendarRange,
-  resources: Users,
-  financials: Wallet,
-  plus: Plus,
-} satisfies Record<string, LucideIcon>;
+export const CHANNEL: Record<Channel, { icon: LucideIcon; label: string }> = {
+  email: { icon: Mail, label: "Email" },
+  whatsapp: { icon: MessageCircle, label: "WhatsApp" },
+  voice: { icon: Mic, label: "Voice note" },
+  photo: { icon: Camera, label: "Bill photo" },
+  upi: { icon: IndianRupee, label: "Payment message" },
+  owner: { icon: User, label: "You" },
+};
 
-/** Lucide outline icons, one stroke weight across the product. */
-export function Icon({ name, size = 18 }: { name: keyof typeof ICONS; size?: number }) {
-  const Glyph = ICONS[name];
-  return <Glyph size={size} strokeWidth={1.75} aria-hidden="true" />;
+export function ChannelIcon({ channel, size = 14 }: { channel: Channel; size?: number }) {
+  const Icon = CHANNEL[channel].icon;
+  return <Icon size={size} strokeWidth={2} aria-hidden="true" />;
 }
 
-/** A destructive action that asks once, inline, before it runs. */
-export function ConfirmButton({ label, confirmLabel, onConfirm }: { label: string; confirmLabel: string; onConfirm: () => void }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) {
-    return (
-      <button type="button" className="small ghost" onClick={() => setAsking(true)}>
-        {label}
+/** Where a record came from. Opens to show the original message, so nothing is taken on trust. */
+export function SourceChip({ id }: { id: string }) {
+  const { item } = useLookups();
+  const [open, setOpen] = useState(false);
+  const src = item(id);
+  if (!src) return null;
+  return (
+    <span className="source">
+      <button type="button" className="source-chip" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <ChannelIcon channel={src.channel} size={12} />
+        {CHANNEL[src.channel].label} from {src.from.split(" (")[0]}
+        <ChevronDown size={12} aria-hidden="true" className="source-caret" />
       </button>
+      {open && <SourceQuote item={src} />}
+    </span>
+  );
+}
+
+export function SourceQuote({ item }: { item: InboxItem }) {
+  return (
+    <span className="source-quote">
+      <span className="source-meta">
+        {item.thread} · {formatDateTime(item.at)}
+        {item.meta ? ` · ${item.meta}` : ""}
+      </span>
+      <span className="source-text">{item.text}</span>
+    </span>
+  );
+}
+
+export function Sources({ ids }: { ids: string[] }) {
+  if (!ids.length) return null;
+  return (
+    <div className="sources">
+      {ids.map((id) => (
+        <SourceChip key={id} id={id} />
+      ))}
+    </div>
+  );
+}
+
+export function Confidence({ level }: { level: "sure" | "check" | "you" }) {
+  if (level === "sure") return <Pill tone="green">Sure</Pill>;
+  if (level === "check") return <Pill tone="amber">Check this</Pill>;
+  return <Pill tone="orange">Needs you</Pill>;
+}
+
+export function Simulated({ children = "Simulated" }: { children?: React.ReactNode }) {
+  return <span className="simulated">{children}</span>;
+}
+
+export function EmptyState({ state = "idle", title, children }: { state?: MascotState; title: string; children?: React.ReactNode }) {
+  return (
+    <div className="empty">
+      <Mascot state={state} size="md" decorative />
+      <div>
+        <div className="empty-title">{title}</div>
+        {children && <p className="muted">{children}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** One question from Inhalt, answered with one tap. */
+export function DecisionCard({ decision }: { decision: Decision }) {
+  const { resolveDecision } = useStore();
+  const { project } = useLookups();
+  const p = project(decision.projectId);
+  const permission = decision.kind === "change-request" || decision.kind === "share-statement";
+  if (decision.status === "resolved") {
+    return (
+      <article className="decision resolved">
+        <Check size={16} aria-hidden="true" />
+        <div>
+          <div className="decision-title">{decision.title}</div>
+          <div className="muted small">You chose: {decision.resolution?.label}</div>
+        </div>
+      </article>
     );
   }
   return (
-    <span className="toolbar" style={{ gap: "0.3rem" }}>
-      <button type="button" className="small danger" onClick={() => { onConfirm(); setAsking(false); }}>
-        {confirmLabel}
-      </button>
-      <button type="button" className="small ghost" onClick={() => setAsking(false)}>
-        Cancel
-      </button>
+    <article className="decision">
+      <div className="decision-head">
+        <Pill tone={permission ? "orange" : "amber"}>{permission ? "Needs your OK" : decision.kind === "confirm" ? "Confirm" : "Check this"}</Pill>
+        {p && <span className="muted small">{p.client.name}</span>}
+      </div>
+      <h3 className="decision-title">{decision.title}</h3>
+      <p className="decision-understood">{decision.understood}</p>
+      <p className="decision-why">{decision.uncertainty}</p>
+      <Sources ids={decision.sourceIds} />
+      <div className="decision-options">
+        {decision.options.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            className={`btn ${o.recommended ? "btn-primary" : "btn-outline"}`}
+            onClick={() => resolveDecision(decision.id, o.id, o.label)}
+          >
+            <span>{o.label}</span>
+            {o.hint && <span className="btn-hint">{o.hint}</span>}
+          </button>
+        ))}
+      </div>
+    </article>
+  );
+}
+
+const KIND_LABEL: Record<AgentActivity["kind"], string> = {
+  read: "Read",
+  extracted: "Recorded",
+  moved: "Moved",
+  matched: "Matched",
+  noticed: "Noticed",
+  asked: "Asked you",
+  prepared: "Prepared",
+  confirmed: "Confirmed",
+  corrected: "Your correction",
+  learned: "Learned",
+  shared: "Shared",
+};
+
+export function ActivityRow({ a, showProject = true }: { a: AgentActivity; showProject?: boolean }) {
+  const { project } = useLookups();
+  const p = project(a.projectId);
+  const tone: Tone = a.status === "awaiting" ? "orange" : a.kind === "corrected" ? "indigo" : a.kind === "noticed" ? "amber" : "green";
+  return (
+    <li className="activity">
+      <span className={`activity-dot ${tone}`} aria-hidden="true" />
+      <div className="activity-body">
+        <div className="activity-top">
+          <span className="activity-title">{a.title}</span>
+          <span className="muted small nowrap">{formatDateTime(a.at)}</span>
+        </div>
+        <p className="activity-why">{a.why}</p>
+        <div className="activity-meta">
+          <Pill tone={tone}>{a.status === "awaiting" ? "Waiting for you" : KIND_LABEL[a.kind]}</Pill>
+          {a.status === "auto" && <span className="muted small">Done automatically</span>}
+          {showProject && p && <span className="muted small">{p.client.name}</span>}
+        </div>
+        <Sources ids={a.sourceIds} />
+      </div>
+    </li>
+  );
+}
+
+export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+  const initials = name
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("");
+  return (
+    <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.38 }} aria-hidden="true">
+      {initials}
     </span>
   );
 }

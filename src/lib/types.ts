@@ -118,7 +118,7 @@ export interface Activity {
   text: string;
 }
 
-export interface Db {
+export interface Db extends Partial<AgentState> {
   projects: Project[];
   deliverables: Deliverable[];
   members: Member[];
@@ -126,4 +126,133 @@ export interface Db {
   bookings: Booking[];
   expenses: Expense[];
   activity: Activity[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Inhalt agent layer. Everything below is what the agent reads,      */
+/* records, asks and learns. The studio record above stays the truth. */
+/* ------------------------------------------------------------------ */
+
+/** Where a piece of information came from. In this prototype every channel is simulated. */
+export type Channel = "email" | "whatsapp" | "voice" | "photo" | "upi" | "owner";
+
+/** One message, email, voice note or photo that reached Inhalt. */
+export interface InboxItem {
+  id: string;
+  channel: Channel;
+  /** Who sent it: "Ananya Desai (Urban Plant)", "You", "Neha Iyer". */
+  from: string;
+  /** Group or thread name for WhatsApp, subject for email. */
+  thread: string;
+  at: string;
+  /** The text, the transcript of a voice note, or what the photo shows. */
+  text: string;
+  /** Voice note length, or a short description of a photo. */
+  meta?: string;
+  /** "arrived" once it reached Inhalt; scenario items wait as "upcoming". */
+  status: "upcoming" | "arrived";
+}
+
+/** The stages a video moves through, from the client's brief to the post going live. */
+export const WORK_STAGES = ["Brief received", "Production", "Editing", "Review", "Delivered", "Live"] as const;
+export type WorkStage = (typeof WORK_STAGES)[number];
+
+export type Confidence = "sure" | "check";
+
+/** One thing Inhalt did, with why and what it used. */
+export interface AgentActivity {
+  id: string;
+  at: string;
+  kind: "read" | "extracted" | "moved" | "matched" | "noticed" | "asked" | "prepared" | "confirmed" | "corrected" | "learned" | "shared";
+  title: string;
+  why: string;
+  sourceIds: string[];
+  status: "done" | "awaiting" | "auto";
+  projectId?: string;
+  decisionId?: string;
+}
+
+export interface DecisionOption {
+  id: string;
+  label: string;
+  /** One line on what happens if chosen. */
+  hint?: string;
+  recommended?: boolean;
+}
+
+/** A question Inhalt needs the owner to answer, or an action it needs permission for. */
+export interface Decision {
+  id: string;
+  at: string;
+  kind: "deadline" | "attribution" | "change-request" | "share-statement" | "confirm";
+  title: string;
+  /** What Inhalt understood, in plain words. */
+  understood: string;
+  /** Why it is not sure, or why it needs permission. */
+  uncertainty: string;
+  sourceIds: string[];
+  options: DecisionOption[];
+  /** Client or money: never resolved without the owner. */
+  sensitive: boolean;
+  projectId?: string;
+  status: "open" | "resolved";
+  resolution?: { optionId: string; label: string; at: string };
+}
+
+/** Something Inhalt believes about the studio. The owner can correct or remove it. */
+export interface BrainFact {
+  id: string;
+  topic: "client" | "people" | "commitments" | "money" | "workflow" | "preferences";
+  /** Client name or person the fact is about, when there is one. */
+  about?: string;
+  label: string;
+  value: string;
+  sourceIds: string[];
+  learnedAt: string;
+  confidence: Confidence;
+  editedByOwner?: boolean;
+}
+
+export interface Statement {
+  id: string;
+  projectId: string;
+  month: string;
+  preparedAt: string;
+  status: "draft" | "shared";
+  sharedAt?: string;
+  observations: string[];
+}
+
+export interface Autonomy {
+  /** Record facts, videos and expenses when Inhalt is sure. */
+  recordWhenSure: boolean;
+  /** Move videos between stages from client-group messages. */
+  moveVideos: boolean;
+  /** Message crew about routine things. Coming next. */
+  messageCrew: boolean;
+  /** Daily briefing time shown on Home. */
+  briefingTime: string;
+  notifyDecisions: boolean;
+  notifyDaily: boolean;
+}
+
+export interface Connection {
+  id: "gmail" | "whatsapp" | "voice" | "photos";
+  name: string;
+  detail: string;
+  status: "connected" | "error" | "off";
+}
+
+export interface AgentState {
+  inbox: InboxItem[];
+  agentLog: AgentActivity[];
+  decisions: Decision[];
+  brain: BrainFact[];
+  statements: Statement[];
+  autonomy: Autonomy;
+  connections: Connection[];
+  /** Deliverable extras the agent keeps: stage, format, blocker and where the stage came from. */
+  work: Record<string, { stage: WorkStage; format?: string; blocker?: string; sourceId?: string; note?: string }>;
+  /** Expense extras: where it came from and how sure Inhalt was. */
+  expenseSources: Record<string, { sourceId: string; confidence: Confidence }>;
 }
