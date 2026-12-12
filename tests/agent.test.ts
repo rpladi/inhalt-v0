@@ -108,3 +108,20 @@ describe("autonomy settings", () => {
     expect(db.deliverables.find((d) => d.id === "d-up-2")!.status).toBe("Delivered");
   });
 });
+
+describe("more scripted messages", () => {
+  it("matches the January advance, notes Brew's change and logs Sana's payment", () => {
+    const db = run(seedDb(), ...process("sc-brief"), ...process("sc-upi"), ...process("sc-ishaan"), ...process("sc-voice2"));
+    expect(db.brain.find((f) => f.id === "f-jan-advance")).toBeDefined();
+    expect(db.work["d-brew-1"].blocker).toMatch(/latte/);
+    expect(db.expenses.find((x) => x.id === "x-sc-voice2")!.projectId).toBe("p-nimbus");
+  });
+
+  it("asks before taking on extra Nimbus work, and quotes it on request", () => {
+    let db = run(seedDb(), ...process("sc-scope"));
+    expect(db.deliverables.some((d) => d.id === "d-nim-4")).toBe(false);
+    db = run(db, { type: "resolveDecision", at: AT, decisionId: "dec-scope", optionId: "quote" });
+    expect(db.deliverables.some((d) => d.id === "d-nim-4")).toBe(true);
+    expect(db.projects.find((p) => p.id === "p-nimbus")!.contractValue).toBe((280000 + 15000) * 100);
+  });
+});

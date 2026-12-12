@@ -109,6 +109,46 @@ export const SCENARIO: InboxItem[] = [
     undefined,
     "upcoming",
   ),
+  item(
+    "sc-upi",
+    "upi",
+    "HDFC Bank",
+    "Payment message",
+    "2026-12-11T17:40:00.000Z",
+    "Rs 1,20,000.00 credited to a/c XX4471 by NEFT from URBAN PLANT RETAIL PVT LTD. Ref: JAN CAMPAIGN ADV.",
+    "SMS",
+    "upcoming",
+  ),
+  item(
+    "sc-ishaan",
+    "whatsapp",
+    "Ishaan Kapoor",
+    "Brew & Co. x FrameWorks",
+    "2026-12-11T18:00:00.000Z",
+    "Saw the hero film rough cut, love it! Only thing: can the latte art shot run a bit longer? Rest is good to go.",
+    undefined,
+    "upcoming",
+  ),
+  item(
+    "sc-voice2",
+    "voice",
+    "You",
+    "Voice note",
+    "2026-12-11T18:20:00.000Z",
+    "Sana ko saade saat hazaar diye, Nimbus explainer ke motion graphics ke liye. Ek din ka kaam.",
+    "0:06",
+    "upcoming",
+  ),
+  item(
+    "sc-scope",
+    "email",
+    "Priya Menon (Nimbus Fintech)",
+    "Quick add-on",
+    "2026-12-11T18:45:00.000Z",
+    "Hi Aarav, the team loved explainer 2. Could you also make a 15-second version for Instagram? Same footage, should be quick. Thanks!",
+    undefined,
+    "upcoming",
+  ),
 ];
 
 /* ------------------------------ seed ------------------------------ */
@@ -209,7 +249,9 @@ export function agentSeed(): AgentState {
 /** Old saved data, or a seed without the agent layer, gets the agent layer filled in. */
 export function withAgent(db: Db): Db & AgentState {
   if (db.inbox && db.agentLog && db.decisions && db.brain && db.statements && db.autonomy && db.connections && db.work && db.expenseSources) {
-    return db as Db & AgentState;
+    // Saved data from an older version may lack messages added to the story since.
+    const missing = SCENARIO.filter((s) => !db.inbox!.some((i) => i.id === s.id));
+    return (missing.length ? { ...db, inbox: [...db.inbox, ...missing.map((i) => ({ ...i }))] } : db) as Db & AgentState;
   }
   return { ...agentSeed(), ...db } as Db & AgentState;
 }
@@ -307,6 +349,7 @@ function addExpense(db: Full, x: Expense, sourceId: string, confidence: "sure" |
 const CONFIRM: Record<string, { setting: "moveVideos" | "recordWhenSure"; title: string; understood: string; projectId?: string }> = {
   "sc-v2": { setting: "moveVideos", title: "Move Urban Plant video 2 to Delivered?", understood: "Ananya wrote \"Video 2 approved\" in the Urban Plant group.", projectId: URBAN_PLANT_ID },
   "sc-v4": { setting: "moveVideos", title: "Move Urban Plant video 4 to Review?", understood: "Neha says the first cut is going to Ananya tonight.", projectId: URBAN_PLANT_ID },
+  "sc-voice2": { setting: "recordWhenSure", title: "Log ₹7,500 to Sana for Nimbus?", understood: "Your voice note: ₹7,500 to Sana for a day of Nimbus explainer motion graphics.", projectId: "p-nimbus" },
   "sc-voice": { setting: "recordWhenSure", title: "Log ₹8,000 Airbnb to Urban Plant?", understood: "Your voice note: Airbnb for the nursery tour pickup shots, paid by UPI.", projectId: URBAN_PLANT_ID },
 };
 
@@ -431,6 +474,60 @@ function processItem(db: Full, id: string, at: string, force = false): Full {
         status: "open",
       });
     }
+    case "sc-upi": {
+      const jan = db.projects.some((p) => p.id === JAN_ID);
+      const projectId = jan ? JAN_ID : URBAN_PLANT_ID;
+      let next = learn(db, fact("f-jan-advance", "money", "Urban Plant", "January advance", "₹1,20,000 received 11 Dec by NEFT (50% of ₹2,40,000)", [id], at));
+      next = logRecord(next, projectId, at, "Payment received: ₹1,20,000 advance for the January campaign");
+      return logAgent(
+        next,
+        act(
+          `a-${id}`,
+          at,
+          "matched",
+          "Matched ₹1,20,000 from Urban Plant to the January advance",
+          "The bank message names Urban Plant and \"JAN CAMPAIGN ADV\", and 50% of the ₹2,40,000 January fee is exactly ₹1,20,000.",
+          jan ? [id, "sc-brief"] : [id],
+          projectId,
+          "auto",
+        ),
+      );
+    }
+    case "sc-ishaan": {
+      const d = db.deliverables.find((x) => x.id === "d-brew-1");
+      if (!d) return db;
+      let next = patchDeliverable(db, d.id, { revisions: d.revisions + 1, approval: "Changes requested" });
+      next = setWork(next, d.id, { stage: "Editing", sourceId: id, blocker: "Make the latte art shot longer", note: "Ishaan is happy with the rest" });
+      next = logRecord(next, "p-brew", at, "Hero film (60 s): client requested changes");
+      next = learn(next, fact("f-brew-latte", "preferences", "Brew & Co. Coffee", "Taste", "Likes long, unhurried latte art shots", [id], at, "check"));
+      return logAgent(next, act(`a-${id}`, at, "noticed", "Noted one change on Brew & Co.'s hero film", "Ishaan wants the latte art shot longer and is happy with the rest. That's revision 1.", [id], "p-brew"));
+    }
+    case "sc-voice2": {
+      const x: Expense = { id: "x-sc-voice2", projectId: "p-nimbus", date: "2026-12-11", category: "Crew & freelancers", description: "Motion graphics for explainers, 1 day", paidTo: "Sana Qureshi", amount: r(7500) };
+      let next = addExpense(db, x, id, "sure");
+      next = logRecord(next, "p-nimbus", at, "Expense recorded: ₹7,500 for Crew & freelancers (Motion graphics, 1 day)");
+      return logAgent(next, act(`a-${id}`, at, "matched", "Logged ₹7,500 to Sana for Nimbus, Crew & freelancers", "You said \"saade saat hazaar\" (₹7,500) for Nimbus motion graphics. That's Sana's day rate, so it matches one day.", [id], "p-nimbus", "auto"));
+    }
+    case "sc-scope": {
+      const next = logAgent(db, { ...act(`a-${id}`, at, "asked", "Asked you about Nimbus's extra Instagram cut", "The Nimbus contract covers three explainers. A new version is extra work, and pricing it is your call.", [id], "p-nimbus", "awaiting"), decisionId: "dec-scope" });
+      return ask(next, {
+        id: "dec-scope",
+        at,
+        kind: "change-request",
+        title: "Nimbus wants a 15-second Instagram cut. Charge for it?",
+        understood: "Priya asked for a 15-second Instagram version of explainer 2, from the same footage.",
+        uncertainty: "It isn't in the contract, and explainer 3 is already on an extra round of changes. A cut-down is usually about a day of Sana's time (₹7,500).",
+        sourceIds: [id],
+        options: [
+          { id: "quote", label: "Quote ₹15,000", hint: "Adds it as extra work and drafts a reply for you", recommended: true },
+          { id: "free", label: "Do it free", hint: "Adds it as goodwill" },
+          { id: "later", label: "Not now", hint: "Drafts a polite reply for you" },
+        ],
+        sensitive: true,
+        projectId: "p-nimbus",
+        status: "open",
+      });
+    }
     case "sc-change": {
       let next = logAgent(db, { ...act(`a-${id}`, at, "asked", "Asked you about moving Urban Plant video 5 to 23 Dec", "Ananya asked to change a promised date. Client commitments always need you.", [id], URBAN_PLANT_ID, "awaiting"), decisionId: "dec-change" });
       next = setWork(next, "d-up-5", { blocker: "Waiting for new plants, due 21 Dec" });
@@ -500,6 +597,16 @@ function resolve(db: Full, d: Decision, optionId: string, at: string): Full {
         return done("Moved Urban Plant video 5 to 23 Dec and drafted a reply", "You accepted Ananya's request. The reply waits for you to send it.");
       }
       return done("Kept video 5 on 20 Dec and drafted a reply", "You kept the promised date. The reply waits for you to send it.");
+    }
+    case "dec-scope": {
+      if (optionId === "later") return done("Drafted a reply to Priya declining for now", "You chose not to take it on yet. The draft waits for you to send it.", "prepared");
+      const quote = optionId === "quote";
+      const v: Deliverable = { id: "d-nim-4", projectId: "p-nimbus", name: "Explainer 2: Instagram cut (15 s)", ownerId: "m-sana", dueDate: "2026-12-18", status: "Not started", approval: "Not sent", revisions: 0 };
+      next = { ...next, deliverables: [...next.deliverables.filter((x) => x.id !== v.id), v] };
+      if (quote) next = { ...next, projects: next.projects.map((p) => (p.id === "p-nimbus" ? { ...p, contractValue: p.contractValue + r(15000) } : p)) };
+      next = setWork(next, v.id, { stage: "Brief received", format: "15 s vertical cut-down", sourceId: "sc-scope", note: quote ? "Quoted ₹15,000 as extra work" : "Done as goodwill" });
+      next = logRecord(next, "p-nimbus", at, `Deliverable added: ${v.name}${quote ? " (₹15,000 extra)" : ""}`);
+      return done(quote ? "Added the Instagram cut at ₹15,000 and drafted a reply" : "Added the Instagram cut as goodwill and drafted a reply", "You decided. The reply to Priya waits for you to send it.");
     }
     default: {
       if (d.kind === "confirm") {
